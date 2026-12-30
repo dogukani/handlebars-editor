@@ -398,6 +398,23 @@ describe('extract: error recovery', () => {
     expect(extract(template).rootVariables).toEqual(rootVariables)
   })
 
+  it.each([
+    [
+      '{{#each items}}\n{{name}}\n{{/each}}\n{{!-- note\n{{title}}',
+      ['items', 'items[].name', 'title'],
+    ],
+    [
+      'Hi\n{{#each items}}\n{{!-- note\n{{name}}\n{{/each}}\n{{title}}',
+      ['items', 'items[].name', 'title'],
+    ],
+    ['{{!-- {{old}} --}}\n{{name}}\n{{!-- note', ['name']],
+    ['Hi\n\\{{escaped}}\n{{!-- note', []],
+    ['{{!-- note \\{{escaped}} {{name}}', ['name']],
+    ['{{a}}\n{{{{raw}}}}\ntext\n{{{{/ra\n{{b}}', ['a', 'b']],
+  ])('reads each part once around an unclosed comment or raw block: %j', (template, paths) => {
+    expect(extract(template).variables.map((v) => v.path)).toEqual(paths)
+  })
+
   it('handles empty expressions', () => {
     const result = extract('{{}}')
     expect(result.rootVariables).toEqual([])

@@ -49,7 +49,8 @@ interface HandlebarsLexer {
   lex: () => number
   EOF: number
   yytext: string
-  yylloc?: { last_column: number }
+  /** Input the lexer has not read yet */
+  _input: string
 }
 
 interface HandlebarsParser {
@@ -145,15 +146,8 @@ function parseExpressions(content: string): ParsedContent {
     const result = parseSegment(remaining)
     expressions.push(...result.expressions)
 
-    if (result.consumed === remaining.length) break
-
-    // Skip at least the opening "{{", or an error at the very start repeats forever
-    const afterError = remaining.slice(Math.max(result.consumed, 2))
-    const nextOpen = afterError.search(/\{\{/)
-
-    if (nextOpen === -1) break
-
-    remaining = afterError.slice(nextOpen)
+    // Always move forward, or an error at the very start repeats forever
+    remaining = remaining.slice(Math.max(result.consumed, 1))
   }
 
   return { expressions }
@@ -169,7 +163,6 @@ function parseSegment(content: string): SegmentResult {
   lexer.conditionStack = ['INITIAL']
 
   const expressions: Expression[] = []
-  let lastPosition = 0
   let inExpression = false
   let expressionType: 'mustache' | 'block' | 'endblock' | 'partial' | null = null
   let tokens: ExpressionToken[] = []
@@ -178,8 +171,6 @@ function parseSegment(content: string): SegmentResult {
     for (let tokenId = lexer.lex(); tokenId !== lexer.EOF; tokenId = lexer.lex()) {
       const tokenName = terminals[tokenId]
       const text = lexer.yytext
-
-      lastPosition = lexer.yylloc?.last_column ?? lastPosition
 
       if (
         tokenName === 'OPEN_RAW_BLOCK' ||
@@ -241,7 +232,8 @@ function parseSegment(content: string): SegmentResult {
     }
     return { expressions, consumed: content.length }
   } catch {
-    return { expressions, consumed: lastPosition }
+    // yylloc columns restart on every line, so they cannot be used as an offset
+    return { expressions, consumed: content.length - lexer._input.length }
   }
 }
 

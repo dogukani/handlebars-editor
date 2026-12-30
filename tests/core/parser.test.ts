@@ -388,6 +388,16 @@ describe('extract: error recovery', () => {
     expect(result.rootVariables).toContain('name')
   })
 
+  it.each([
+    ['{{!--', []],
+    ['{{!-- note', []],
+    ['Hello {{!-- note', []],
+    ['{{name}} {{!-- note', ['name']],
+    ['Hi\n{{name}}\n{{!-- note', ['name']],
+  ])('finishes on an unclosed comment: %j', (template, rootVariables) => {
+    expect(extract(template).rootVariables).toEqual(rootVariables)
+  })
+
   it('handles empty expressions', () => {
     const result = extract('{{}}')
     expect(result.rootVariables).toEqual([])

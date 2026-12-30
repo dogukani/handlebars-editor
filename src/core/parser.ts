@@ -147,7 +147,8 @@ function parseExpressions(content: string): ParsedContent {
 
     if (result.consumed === remaining.length) break
 
-    const afterError = remaining.slice(result.consumed)
+    // Skip at least the opening "{{", or an error at the very start repeats forever
+    const afterError = remaining.slice(Math.max(result.consumed, 2))
     const nextOpen = afterError.search(/\{\{/)
 
     if (nextOpen === -1) break

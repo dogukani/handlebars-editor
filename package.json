@@ -1,6 +1,6 @@
 {
   "name": "handlebars-editor-react",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "A React component for editing Handlebars templates with syntax highlighting and autocomplete",
   "author": "Dogukan Incesu",
   "license": "MIT",
